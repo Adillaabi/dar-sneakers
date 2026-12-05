@@ -311,7 +311,9 @@ products.forEach(p=>{if(!p.cat)p.cat="Baskets & Sneakers"});
 let store=load(KEY.store,{});
 let sizeFilter=null,query="",catFilter=null;
 const SALE="__sale";
-const si=()=>Object.assign({name:"Dar Sneakers",phone:"",wa:"",email:"",addr:""},store);
+const si=()=>Object.assign({name:"Dar Sneakers",phone:"06 68 14 74 44",wa:"06 68 14 74 44",email:"",addr:""},store);
+function waNum(){let d=(si().wa||"").replace(/\D/g,"");if(d.startsWith("0"))d="212"+d.slice(1);return d}
+function waText(o){return ["Nouvelle commande "+o.ref,"Nom : "+o.name,"Téléphone : "+o.phone,"Adresse : "+o.addr+(o.area?", "+o.area:"")+", "+o.city,...(o.msg?["Message : "+o.msg]:[]),"",...o.lines.map(l=>"- "+l.name+", pointure "+l.size+" x "+l.qty+" = "+money(l.price*l.qty)),"","Total : "+money(o.total)+" (paiement à la réception)"].join("\n")}
 const onSale=p=>p.old>p.price;
 function cats(){const m=new Map();products.forEach(p=>{const c=p.cat||"Autres";if(!m.has(c))m.set(c,{name:c,img:p.img,n:0});m.get(c).n++});return [...m.values()]}
 function pickCat(c){catFilter=c;query="";$("#q").value="";render();$("#catalogue").scrollIntoView({behavior:"smooth"})}
@@ -470,7 +472,9 @@ function placeOrder(){
   orders.unshift(o);save(KEY.orders,orders);
   cart.forEach(l=>{const p=byId(l.pid);if(p)p.stock=Math.max(0,p.stock-l.qty)});
   save(KEY.prods,products);cart=[];save(KEY.cart,cart);render();
-  $("#cartBody").innerHTML=`<div class="box"><h3 class="ok">Commande enregistrée</h3><p>Numéro <b>${esc(ref)}</b>. Total à payer à la livraison : <b>${money(o.total)}</b>.</p><p class="note">Nous vous appelons au ${esc(o.phone)} pour confirmer l'adresse.</p></div>`;
+  const wn=waNum(),wl=wn?"https://wa.me/"+wn+"?text="+encodeURIComponent(waText(o)):"";
+  $("#cartBody").innerHTML=`<div class="box"><h3 class="ok">Commande enregistrée</h3><p>Numéro <b>${esc(ref)}</b>. Total à payer à la livraison : <b>${money(o.total)}</b>.</p>${wl?`<p><b>Dernière étape :</b> envoyez votre commande sur WhatsApp pour que la boutique la reçoive.</p><a class="btn primary" id="waSend" style="display:block;text-align:center;text-decoration:none" target="_blank" rel="noopener" href="${esc(wl)}">Envoyer la commande sur WhatsApp</a>`:`<p class="note">Nous vous appelons au ${esc(o.phone)} pour confirmer l'adresse.</p>`}</div>`;
+  if(wl){try{window.open(wl,"_blank","noopener")}catch(e){}}
   $("#cartFoot").innerHTML='<button class="btn primary" style="width:100%" id="back">Continuer mes achats</button>';
   $("#back").onclick=hideAll;
 }
